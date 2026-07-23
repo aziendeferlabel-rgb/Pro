@@ -119,7 +119,12 @@ document.addEventListener('DOMContentLoaded', function () {
      ============================================ */
   var form = document.getElementById('applyForm');
   var confirmation = document.getElementById('formConfirmation');
+  var submitButton = form ? form.querySelector('button[type="submit"]') : null;
   var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var serviceId = 'service_wwum99j';
+  var templateId = 'template_7givp5k';
+  var publicKey = 'YzA31P6jiGVXuzjjP';
+  var recipientEmail = 'info@netpro-pulizie.it';
 
   function setFieldError(field, hasError) {
     field.classList.toggle('has-error', hasError);
@@ -171,14 +176,49 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
 
-      // Simulate successful submission
-      confirmation.textContent = 'Candidatura inviata con successo! Ti ricontatteremo al più presto.';
-      confirmation.classList.add('is-visible');
-      form.reset();
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Invio in corso...';
+      }
 
-      setTimeout(function () {
-        confirmation.classList.remove('is-visible');
-      }, 6000);
+      confirmation.textContent = 'Invio in corso...';
+      confirmation.classList.add('is-visible');
+
+      var templateParams = Object.fromEntries(new FormData(form).entries());
+      templateParams.from_name = templateParams.nome + ' ' + templateParams.cognome;
+      templateParams.reply_to = templateParams.email;
+      templateParams.to_email = recipientEmail;
+
+      if (window.emailjs) {
+        emailjs.init(publicKey);
+        emailjs.send(serviceId, templateId, templateParams)
+          .then(function () {
+            confirmation.textContent = 'Candidatura inviata con successo! Ti ricontatteremo al più presto.';
+            form.reset();
+          })
+          .catch(function (error) {
+            console.error('EmailJS error:', error);
+            confirmation.textContent = 'Si è verificato un errore durante l’invio. Contattaci direttamente via email.';
+          })
+          .finally(function () {
+            if (submitButton) {
+              submitButton.disabled = false;
+              submitButton.textContent = 'Invia candidatura';
+            }
+            setTimeout(function () {
+              confirmation.classList.remove('is-visible');
+            }, 6000);
+          });
+      } else {
+        confirmation.textContent = 'Impossibile inviare il modulo in questo momento. Verifica la configurazione EmailJS.';
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = 'Invia candidatura';
+        }
+        setTimeout(function () {
+          confirmation.classList.remove('is-visible');
+        }, 6000);
+      }
     });
   }
 
